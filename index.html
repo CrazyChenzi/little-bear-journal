@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf8f2">
+<meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light">
 <title>小熊手记 · 宝宝照护日记</title>
 <style>
@@ -99,7 +100,7 @@ fieldset{border:0;padding:0;margin:0}
 </head>
 <body>
 <main class="shell">
-<header class="mast"><div class="brand"><span class="brand-mark"><canvas data-art="brand" aria-hidden="true"></canvas></span><h1>小熊手记</h1></div><div class="privacy" id="local-status" title="数据保存在当前浏览器">本机保存</div></header>
+<header class="mast"><div class="brand"><span class="brand-mark"><canvas data-art="brand" aria-hidden="true"></canvas></span><h1>小熊手记</h1></div><button class="privacy" id="family-button" aria-label="管理家庭手记"><span id="local-status">本机保存</span><span aria-hidden="true">⌄</span></button></header>
 <div id="storage-warning" class="error" role="alert" hidden></div>
 <section class="hero" aria-labelledby="overview"><canvas class="hero-art" data-art="bear" aria-hidden="true"></canvas><div class="hero-copy"><button class="date-btn" id="pick-date" type="button" aria-label="选择查看日期"><span id="date-caption"></span><canvas data-art="down" aria-hidden="true"></canvas></button><h2 id="overview">今日概览</h2><p id="count-caption">已记录 0 条</p></div>
 <div class="metrics"><div class="metric"><strong id="milk-total">0</strong><small>mL</small><span class="metric-label">瓶喂奶量</span></div><div class="metric"><strong id="diaper-total">0</strong><small>次</small><span class="metric-label">大小便</span></div><div class="metric"><strong id="temp-latest">—</strong><small>°C</small><span class="metric-label">最近体温</span></div></div></section>
@@ -109,6 +110,10 @@ fieldset{border:0;padding:0;margin:0}
 <section class="part" aria-labelledby="history"><div class="section-head"><h2 id="history">今日记录</h2><div class="filter"><select aria-label="筛选记录类型" id="filter"><option value="all">全部</option><option value="milk">喂奶</option><option value="pee">小便</option><option value="poop">大便</option><option value="temp">体温</option></select><canvas data-art="down" aria-hidden="true"></canvas></div></div>
 <div class="log-card" id="log"></div><nav class="day-switch" aria-label="切换记录日期"><button class="arrow" id="prev" aria-label="前一天"><canvas data-art="prev" aria-hidden="true"></canvas></button><button class="center-date" id="day-label" aria-label="选择查看日期"></button><button class="arrow" id="next" aria-label="后一天"><canvas data-art="next" aria-hidden="true"></canvas></button></nav></section>
 </main>
+<dialog id="family-dialog" aria-labelledby="family-title"><div class="sheet"><div class="handle"></div><div class="dialog-head"><h2 id="family-title">家庭手记</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div>
+<p id="family-copy" style="font-size:14px;line-height:1.7;margin-bottom:16px"></p><p class="error" id="family-error" role="alert" hidden></p>
+<button id="create-family" class="primary">新建家庭手记</button><button id="invite-family" class="primary" hidden>复制家庭邀请链接</button><label id="manual-invite" class="field" hidden><span>长按复制邀请链接</span><input readonly id="invite-value"></label>
+<button id="local-mode" class="delete" hidden>返回本机手记</button><button id="resume-family" class="delete" hidden>回到上次的家庭手记</button></div></dialog>
 <dialog id="date-dialog" aria-labelledby="calendar-title"><form class="sheet" id="date-form"><div class="handle"></div><div class="dialog-head"><h2 id="calendar-title">查看日期</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div><label class="field"><span>日期</span><input type="date" id="view-date" required></label><button type="submit" class="primary">查看记录</button><button type="button" class="delete" id="back-today">回到今天</button></form></dialog>
 <dialog id="editor" aria-labelledby="editor-title"><form class="sheet" id="entry-form"><div class="handle"></div><div class="dialog-head"><h2 id="editor-title">记录喂奶</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div>
 <div class="fields"><label class="field"><span>日期</span><input id="entry-day" type="date" required></label><label class="field"><span>时间</span><input id="entry-time" type="time" required></label></div>
@@ -266,9 +271,11 @@ function stepDay(day,steps){
 function clockTime(date=new Date()){return pad(date.getHours())+':'+pad(date.getMinutes())}
 // Per-entry keys let independent tabs add records without replacing the day's list.
 const prefix='little-bear-journal:v1:';
+let family=null, draftId, draftCreated;
 let today=localDay(), selectedDay=today, records=[], activeType='milk', editing=null, original=null, flashTimer;
 let storageBroken=false;
 function loadEntries(){
+  if(family) return;
   const list=[];
   let damaged=0;
   try{
@@ -360,7 +367,7 @@ $('filter').onchange=render;
 for(const dialog of document.querySelectorAll('dialog')){
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   dialog.addEventListener('click',event=>{
-    if(event.target!==dialog)return;
+    if(event.target!==dialog||dialog.querySelector('button[type=submit]:disabled'))return;
     const rect=dialog.getBoundingClientRect();
     if(event.clientY<rect.top||event.clientX<rect.left||event.clientX>rect.right)dialog.close();
   });
@@ -381,6 +388,7 @@ function formError(text){
   $('form-error').textContent=text;$('form-error').hidden=!text;
 }
 function openEditor(type,entry=null){
+  draftId=entry?.id??crypto.randomUUID();draftCreated=entry?.created??Date.now();
   activeType=type;editing=entry?.id??null;original=entry?JSON.stringify(entry):null;
   $('entry-form').reset();formError('');
   $('editor-title').textContent=(entry?'编辑':'记录')+names[type];
@@ -408,6 +416,7 @@ function toast(message){
   flashTimer=setTimeout(()=>{$('flash').hidden=true},1900);
 }
 function commit(entry){
+  if(family){saveFamilyEntry(entry);return}
   try{
     if(storageBroken){loadEntries();if(storageBroken)throw Error()}
     if(editing&&localStorage.getItem(prefix+editing)!==original){
@@ -424,7 +433,7 @@ $('entry-form').onsubmit=event=>{
   event.preventDefault();
   const now=new Date(),day=$('entry-day').value,time=$('entry-time').value;
   if(day+'T'+time>localDay(now)+'T'+clockTime(now)){formError('请选择已经发生的日期和时间。');return}
-  const entry={id:editing??crypto.randomUUID(),type:activeType,day,time,note:$('note').value.trim(),created:editing?JSON.parse(original).created:now.getTime()};
+  const entry={id:draftId,type:activeType,day,time,note:$('note').value.trim(),created:draftCreated};
   if(activeType==='milk')entry.feeding=feedMode();
   if(activeType==='milk'||activeType==='temp'){
     entry.value=$('amount').valueAsNumber;
@@ -446,5 +455,7 @@ const resize=new ResizeObserver(()=>paintAll());
 resize.observe(document.querySelector('.shell'));
 refresh();paintAll();
 </script>
+<script src="cloud-config.js"></script>
+<script src="family.js"></script>
 </body>
 </html>

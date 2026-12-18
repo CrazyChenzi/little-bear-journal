@@ -1,0 +1,10 @@
+{
+  "name": "little-bear-family",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "FAMILIES", "class_name": "FamilyJournal" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FamilyJournal"] }]
+}
