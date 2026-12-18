@@ -42,6 +42,7 @@ function recall(name){try{return localStorage.getItem(name)}catch{return null}}
 function updateFamilyControls(){
   const active=!!family,known=keyPattern.test(recall(savedFamilyKey)||'');
   $('create-family').hidden=active||!api;
+  $('join-family').hidden=active||!api;
   $('invite-family').hidden=!active;$('local-mode').hidden=!active;
   $('resume-family').hidden=active||!known||!api;
   $('forget-family').hidden=!(active||known);
@@ -52,6 +53,24 @@ function updateFamilyControls(){
 $('family-button').onclick=()=>{
   familyMessage();$('manual-invite').hidden=true;updateFamilyControls();openDialog($('family-dialog'));
 };
+$('join-family').onclick=()=>{
+  familyMessage();$('join-form').hidden=false;$('join-link').focus();
+};
+$('family-dialog').addEventListener('close',()=>{
+  $('join-form').hidden=true;$('join-link').value='';
+});
+$('join-form').onsubmit=event=>{
+  event.preventDefault();
+  let secret;
+  try{
+    const link=new URL($('join-link').value.trim());
+    const home=new URL('./',location.href);
+    if(link.origin!==home.origin||![home.pathname,home.pathname+'index.html'].includes(link.pathname))throw Error();
+    secret=new URLSearchParams(link.hash.slice(1)).get('family');
+    if(!keyPattern.test(secret||''))throw Error();
+  }catch{familyMessage('请粘贴家人通过「复制家庭邀请链接」发来的完整链接。');return}
+  enterFamily(secret);
+};
 function statusFamily(book,online){
   if(family!==book)return;
   book.online=online;$('local-status').textContent=online?'家庭同步':'等待同步';
@@ -59,10 +78,14 @@ function statusFamily(book,online){
   if(!online)$('storage-warning').textContent='暂时无法同步家庭手记。请检查网络，连接恢复后会自动重试。';
 }
 async function callCloud(book,url,options={}){
-  const response=await fetch(url,{...options,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
-    signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+book.auth,...options.headers}});
-  if(!response.ok){const error=new Error('cloud');error.status=response.status;throw error}
-  return response.json();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const response=await fetch(url,{...options,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
+      signal:controller.signal,headers:{Authorization:'Bearer '+book.auth,...options.headers}});
+    if(!response.ok){const error=new Error('cloud');error.status=response.status;throw error}
+    return await response.json();
+  }finally{clearTimeout(timer)}
 }
 async function pullChanges(book){
   let rows;
@@ -126,7 +149,7 @@ $('forget-family').onclick=()=>{
 };
 $('invite-family').onclick=async()=>{
   if(!family)return;
-  const link=new URL(location.href);link.hash='family='+family.secret;
+  const link=new URL('./',location.href);link.hash='family='+family.secret;
   try{await navigator.clipboard.writeText(link.href);toast('家庭邀请链接已复制');$('family-dialog').close()}
   catch{$('manual-invite').hidden=false;$('invite-value').value=link.href;$('invite-value').select()}
 };

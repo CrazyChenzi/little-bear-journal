@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf8f2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-C2kWeyu8k3pLwM+10nCeDjTHgSv73ihLgYzM5dbLKjU='; style-src 'self' 'unsafe-inline'; connect-src https://little-bear-family.pages.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-l/sXR0xafU5hmwcQy/Ewy37dK+d4rvev+1jG/nAUJNI='; style-src 'self' 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://little-bear-family.pages.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./bear-192.png">
+<link rel="apple-touch-icon" href="./bear-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小熊手记">
 <title>小熊手记 · 宝宝照护日记</title>
 <style>
 :root{--paper:#fbf8f2;--ink:#382f28;--muted:#786c60;--line:#e7dfd3;--clay:#ab5637;--green:#536949;--sans:"Nunito","Avenir Next","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
@@ -97,23 +102,55 @@ fieldset{border:0;padding:0;margin:0}
 .flash{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:8;background:#463d32;color:white;border-radius:20px;box-shadow:0 3px 12px #44392d20;padding:9px 16px;font-size:13px;pointer-events:none}
 @media(max-width:355px){.shell{padding-left:14px;padding-right:14px}.hero{padding-left:12px;padding-right:12px}.action{border-radius:14px}.actions{gap:6px}}
 @media(min-width:560px){.shell{padding-left:25px;padding-right:25px}.hero-art{height:144px}}
+.mast-tools{display:flex;align-items:center;gap:8px}
+.install-button{font-size:12px;color:var(--muted);padding:8px;border-radius:8px}
+.install-button:hover,.install-button:focus-visible{background:#eee8de}
+.platform-list{margin:0;display:grid;gap:14px}
+.platform-list dt{font-weight:750;font-size:14px}
+.platform-list dd,.install-note{margin:3px 0 0;font-size:14px;line-height:1.65;color:var(--muted)}
+.install-note{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+#join-family{width:100%;margin-top:10px}
+#join-form{margin-top:14px}
+@media(min-width:760px){
+  .shell{max-width:1100px;min-height:100vh;padding:32px clamp(24px,4vw,52px) 48px}
+  .mast{padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .brand-mark{height:44px;width:44px}.mast-tools{gap:14px}
+  .journal-layout{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(320px,1.1fr);gap:clamp(22px,4vw,44px);margin-top:30px;align-items:start}
+  .hero,.history-part.part{margin:0}
+  .hero h2{font-size:34px}.hero-art{height:138px}
+  .action{padding:14px 0}.log-card .empty{padding:52px 16px}
+  dialog{margin:auto;border:1px solid var(--line);border-radius:20px;width:min(440px,92vw);box-shadow:0 20px 80px #382c2733}
+  .sheet{padding:24px}.handle{display:none}
+  .row-button:hover{background:#f7f1e6}
+}
 </style>
 </head>
 <body>
 <main class="shell">
-<header class="mast"><div class="brand"><span class="brand-mark"><canvas data-art="brand" aria-hidden="true"></canvas></span><h1>小熊手记</h1></div><button class="privacy" id="family-button" aria-label="管理家庭手记"><span id="local-status">本机保存</span><span aria-hidden="true">⌄</span></button></header>
+<header class="mast"><div class="brand"><span class="brand-mark"><canvas data-art="brand" aria-hidden="true"></canvas></span><h1>小熊手记</h1></div><div class="mast-tools"><button type="button" id="install-app" class="install-button">安装应用</button><button class="privacy" id="family-button" aria-label="管理家庭手记"><span id="local-status">本机保存</span><span aria-hidden="true">⌄</span></button></div></header>
 <div id="storage-warning" class="error" role="alert" hidden></div>
-<section class="hero" aria-labelledby="overview"><canvas class="hero-art" data-art="bear" aria-hidden="true"></canvas><div class="hero-copy"><button class="date-btn" id="pick-date" type="button" aria-label="选择查看日期"><span id="date-caption"></span><canvas data-art="down" aria-hidden="true"></canvas></button><h2 id="overview">今日概览</h2><p id="count-caption">已记录 0 条</p></div>
+<div class="journal-layout"><div class="overview-column"><section class="hero" aria-labelledby="overview"><canvas class="hero-art" data-art="bear" aria-hidden="true"></canvas><div class="hero-copy"><button class="date-btn" id="pick-date" type="button" aria-label="选择查看日期"><span id="date-caption"></span><canvas data-art="down" aria-hidden="true"></canvas></button><h2 id="overview">今日概览</h2><p id="count-caption">已记录 0 条</p></div>
 <div class="metrics"><div class="metric"><strong id="milk-total">0</strong><small>mL</small><span class="metric-label">瓶喂奶量</span></div><div class="metric"><strong id="diaper-total">0</strong><small>次</small><span class="metric-label">大小便</span></div><div class="metric"><strong id="temp-latest">—</strong><small>°C</small><span class="metric-label">最近体温</span></div></div></section>
 <section class="part" aria-labelledby="quick"><div class="section-head"><h2 id="quick">快速记录</h2></div><div class="actions">
 <button class="action" data-type="milk"><canvas data-art="milk" aria-hidden="true"></canvas>喂奶</button><button class="action" data-type="pee"><canvas data-art="pee" aria-hidden="true"></canvas>小便</button><button class="action" data-type="poop"><canvas data-art="poop" aria-hidden="true"></canvas>大便</button><button class="action" data-type="temp"><canvas data-art="temp" aria-hidden="true"></canvas>体温</button>
 </div></section>
-<section class="part" aria-labelledby="history"><div class="section-head"><h2 id="history">今日记录</h2><div class="filter"><select aria-label="筛选记录类型" id="filter"><option value="all">全部</option><option value="milk">喂奶</option><option value="pee">小便</option><option value="poop">大便</option><option value="temp">体温</option></select><canvas data-art="down" aria-hidden="true"></canvas></div></div>
-<div class="log-card" id="log"></div><nav class="day-switch" aria-label="切换记录日期"><button class="arrow" id="prev" aria-label="前一天"><canvas data-art="prev" aria-hidden="true"></canvas></button><button class="center-date" id="day-label" aria-label="选择查看日期"></button><button class="arrow" id="next" aria-label="后一天"><canvas data-art="next" aria-hidden="true"></canvas></button></nav></section>
+</div><section class="part history-part" aria-labelledby="history"><div class="section-head"><h2 id="history">今日记录</h2><div class="filter"><select aria-label="筛选记录类型" id="filter"><option value="all">全部</option><option value="milk">喂奶</option><option value="pee">小便</option><option value="poop">大便</option><option value="temp">体温</option></select><canvas data-art="down" aria-hidden="true"></canvas></div></div>
+<div class="log-card" id="log"></div><nav class="day-switch" aria-label="切换记录日期"><button class="arrow" id="prev" aria-label="前一天"><canvas data-art="prev" aria-hidden="true"></canvas></button><button class="center-date" id="day-label" aria-label="选择查看日期"></button><button class="arrow" id="next" aria-label="后一天"><canvas data-art="next" aria-hidden="true"></canvas></button></nav></section></div>
 </main>
+<dialog id="install-dialog" aria-labelledby="install-title"><div class="sheet"><div class="handle"></div>
+<div class="dialog-head"><h2 id="install-title">安装小熊手记</h2><button class="circle" data-close type="button" aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div>
+<dl class="platform-list">
+<div><dt>Android</dt><dd>在 Chrome 菜单中选择「安装应用」或「添加到主屏幕」。</dd></div>
+<div><dt>iPhone / iPad</dt><dd>在 Safari 的分享菜单中选择「添加到主屏幕」。若看到「作为网页 App 打开」，请开启。</dd></div>
+<div><dt>鸿蒙</dt><dd>使用华为浏览器打开首页。若菜单提供「添加到桌面」，可创建快捷方式；也可以收藏首页。</dd></div>
+<div><dt>Windows</dt><dd>在 Edge 或 Chrome 的地址栏或浏览器菜单中选择安装。</dd></div>
+<div><dt>macOS</dt><dd>在 Safari 的「文件」菜单中选择「添加到程序坞」，或通过 Chrome 安装。</dd></div>
+</dl><p class="install-note">安装后要查看家人的记录，在「本机保存」中选择「加入已有家庭」，粘贴家人私下发来的邀请链接。</p></div></dialog>
 <dialog id="family-dialog" aria-labelledby="family-title"><div class="sheet"><div class="handle"></div><div class="dialog-head"><h2 id="family-title">家庭手记</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div>
 <p id="family-copy" style="font-size:14px;line-height:1.7;margin-bottom:16px"></p><p class="error" id="family-error" role="alert" hidden></p>
 <button id="create-family" class="primary">新建家庭手记</button><button id="invite-family" class="primary" hidden>复制家庭邀请链接</button><label id="manual-invite" class="field" hidden><span>长按复制邀请链接</span><input readonly id="invite-value"></label>
+<button id="join-family" type="button" class="secondary">加入已有家庭</button>
+<form id="join-form" hidden><label class="field"><span>家庭邀请链接</span><input type="password" id="join-link" autocomplete="off" spellcheck="false" required></label><button class="primary" type="submit">加入家庭手记</button></form>
 <button id="local-mode" class="delete" hidden>返回本机手记</button><button id="forget-family" class="delete" hidden>退出并移除本机邀请</button><button id="resume-family" class="delete" hidden>回到上次的家庭手记</button></div></dialog>
 <dialog id="date-dialog" aria-labelledby="calendar-title"><form class="sheet" id="date-form"><div class="handle"></div><div class="dialog-head"><h2 id="calendar-title">查看日期</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div><label class="field"><span>日期</span><input type="date" id="view-date" required></label><button type="submit" class="primary">查看记录</button><button type="button" class="delete" id="back-today">回到今天</button></form></dialog>
 <dialog id="editor" aria-labelledby="editor-title"><form class="sheet" id="entry-form"><div class="handle"></div><div class="dialog-head"><h2 id="editor-title">记录喂奶</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div>
@@ -346,7 +383,7 @@ function render(){
   else{
     const empty=element('div','empty');
     const title=filter==='all'?'还没有记录':'还没有'+names[filter]+'记录';
-    empty.append(artwork('empty'),element('h3','',title),element('p','','轻点上方图标，记下一次照护。'));log.append(empty);
+    empty.append(artwork('empty'),element('h3','',title),element('p','','选择「快速记录」中的项目开始记录。'));log.append(empty);
   }
   paintAll(log);
 }
@@ -457,6 +494,7 @@ resize.observe(document.querySelector('.shell'));
 refresh();paintAll();
 </script>
 <script src="cloud-config.js?v=c142c3b8e7f6"></script>
-<script src="family.js?v=3955563f66bd"></script>
+<script src="family.js?v=92214d3a91e4"></script>
+<script src="install.js?v=b338e11cce91"></script>
 </body>
 </html>
