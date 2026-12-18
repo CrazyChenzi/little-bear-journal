@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf8f2">
+<meta name="color-scheme" content="light">
+<title>小熊手记 · 宝宝照护日记</title>
+<style>
+:root{--paper:#fbf8f2;--ink:#382f28;--muted:#786c60;--line:#e7dfd3;--clay:#ab5637;--green:#536949;--sans:"Nunito","Avenir Next","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#efece4;font-family:var(--sans);font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #aa6a41;outline-offset:3px}
+button:active{filter:brightness(.95)}
+button{border:0;background:none}
+canvas{display:block}
+.shell{max-width:480px;min-height:100vh;min-height:100svh;margin:auto;background:var(--paper);padding:calc(19px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));box-shadow:0 0 65px #392b2510}
+.mast,.brand,.privacy,.date-nav,.section-head,.section-title,.summary-top,.history-row,.row-content,.dialog-head,.step-unit,.record-head,.day-head{display:flex;align-items:center}
+.mast,.section-head,.dialog-head,.record-head,.day-head{justify-content:space-between}
+.brand{gap:10px}.brand-mark{height:38px;width:38px;border-radius:13px;background:#f4dfc6;display:grid;place-items:center}
+.brand-mark canvas{width:29px;height:29px}
+h1,h2,h3,p{margin:0}
+h1{font-size:21px;font-weight:800;letter-spacing:.045em}
+.privacy{gap:6px;color:#627455;font-size:11px;font-weight:650;background:#eaf0df;border:1px solid #dce5d1;padding:5px 9px;border-radius:18px;letter-spacing:.03em}
+.privacy::before{content:"";height:6px;width:6px;background:#789364;border-radius:50%}
+.hero{margin-top:22px;isolation:isolate;position:relative;overflow:hidden;background:#f5e7d1;border:1px solid #e5d4b9;border-radius:23px;padding:19px 16px 13px;background-image:radial-gradient(#b89b701b .7px,transparent .85px);background-size:5px 5px}
+.hero-copy{position:relative;z-index:1;width:max-content;pointer-events:none}
+.date-btn{pointer-events:auto;display:flex;gap:5px;align-items:center;padding:6px 0;margin:-6px 0 0;color:#78583f;font-weight:650;font-size:12px;min-height:32px}
+.date-btn canvas,.select-wrap>canvas{width:12px;height:12px}
+.hero h2{font-size:clamp(30px,8vw,38px);line-height:1.3;font-weight:800;letter-spacing:.025em;margin-top:5px}
+.hero-copy p{font-size:12px;color:#806d56;margin:5px 0 0;line-height:1.5}
+.hero-art{position:absolute;z-index:0;right:-2px;top:0;width:52%;height:136px}
+.metrics{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);margin-top:22px;border-radius:14px;background:#fffaf1eb;border:1px solid #ecdfcc;padding:12px 0 10px}
+.metric{text-align:center;position:relative;min-width:0}
+.metric+.metric::before{content:"";position:absolute;left:0;top:9px;height:26px;width:1px;background:#e4d9c7}
+.metric strong{font-size:23px;line-height:1.15;font-weight:750;letter-spacing:-.04em}
+.metric small{font-size:11px;margin-left:3px;color:#7a6a58}
+.metric-label{display:block;color:#776b5c;font-size:11px;margin-top:5px}
+section.part{margin-top:26px}
+.section-head{margin-bottom:12px;min-height:27px}.section-title{gap:8px}
+h2{font-size:18px;font-weight:780;line-height:1.45;letter-spacing:.025em}
+.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.action{background:var(--tint);border:1px solid var(--edge);border-radius:17px;padding:11px 0 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:700;letter-spacing:.04em}
+[data-type=milk]{--tint:#f5e1d5;--edge:#ead3c5}
+[data-type=pee]{--tint:#f7edcd;--edge:#e9dfbc}
+[data-type=poop]{--tint:#e7eddd;--edge:#d9e1cc}
+[data-type=temp]{--tint:#eee6ef;--edge:#e2d6e4}
+.action canvas{height:40px;width:40px}
+.filter{display:flex;align-items:center;position:relative}
+.filter select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:20px;background:#fffdf8;padding:7px 25px 7px 12px;font-size:12px;cursor:pointer;min-height:34px}
+.filter canvas{position:absolute;right:9px;width:12px;height:12px;pointer-events:none}
+.log-card{border:1px solid var(--line);border-radius:18px;background:#fffdf8;overflow:hidden}
+.empty{text-align:center;padding:20px 12px 22px}
+.empty canvas{width:82px;height:60px;margin:0 auto 7px}
+.empty h3{font-size:15px;font-weight:700}.empty p{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.6}
+.day-switch{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:15px;color:var(--muted)}
+.day-switch button{min-height:38px;padding:6px 9px;font-size:12px}.day-switch .center-date{min-width:90px;letter-spacing:.025em}
+.day-switch .arrow,.circle{display:grid;place-items:center}
+.arrow canvas{width:15px;height:15px}
+button:disabled{opacity:.27;cursor:default}
+.row-button{display:flex;align-items:center;text-align:left;width:100%;padding:13px 12px;gap:9px}
+.row-button+.row-button{border-top:1px solid var(--line)}
+.row-time{width:36px;flex-shrink:0;font-size:12px;color:var(--muted)}
+.row-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--tint);flex-shrink:0}
+.row-icon canvas{width:27px;height:27px}
+.row-text{flex:1;min-width:0}.row-text b{font-size:14px;font-weight:700}.row-text small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.row-next{height:12px;width:12px;opacity:.5}
+dialog{margin:auto auto 0;padding:0;width:min(100%,480px);max-width:100%;max-height:90vh;max-height:90dvh;color:var(--ink);font-family:var(--sans);background:#fcf9f3;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -12px 65px #382c2722;overscroll-behavior:contain}
+dialog::backdrop{background:#332b2566}
+.sheet{padding:10px 21px calc(22px + env(safe-area-inset-bottom))}
+.handle{width:35px;height:4px;border-radius:5px;background:#d9cfc1;margin:0 auto 14px}
+.dialog-head{margin-bottom:18px;gap:12px}.dialog-head h2{font-size:21px}
+.circle{width:36px;height:36px;border-radius:50%;background:#eee8de}
+.circle canvas{width:16px;height:16px}
+.field{display:block;margin-bottom:15px;min-width:0}.field>span,.field>legend{display:block;margin:0 0 6px;font-weight:650;font-size:13px}
+.fields{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px}
+input,textarea,.field select{appearance:none;-webkit-appearance:none;display:block;min-width:0;max-width:100%;width:100%;height:44px;border:1px solid #dcd1c4;border-radius:11px;background:#fffdf8;padding:9px 10px;font-size:16px}
+input[type=date],input[type=time]{text-align:left}
+textarea{resize:vertical;height:64px}
+fieldset{border:0;padding:0;margin:0}
+.choices{display:flex;gap:6px}
+.choices label{position:relative;flex:1;min-width:0}
+.choices input{position:absolute;inset:0;margin:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.choices span{display:block;text-align:center;padding:10px 3px;font-size:13px;border:1px solid #ded4c7;border-radius:10px;background:#fffdf8}
+.choices input:checked+span{background:#f6e3d5;border-color:#b56c49;color:#8d4325;font-weight:700}
+.choices input:focus-visible+span{outline:3px solid #aa6a41;outline-offset:2px}
+.primary,.danger,.secondary{border-radius:13px;min-height:45px;padding:10px 14px;font-weight:700;font-size:15px}
+.primary{background:#a45134;color:white;width:100%}.secondary{background:#ece6dc}.danger{background:#f1dbd1;color:#9a3925}.delete{margin:10px auto 0;display:block;color:#99482e;min-height:36px;font-size:13px}
+.error{background:#f5ded7;color:#832e22;border-radius:9px;font-size:13px;line-height:1.5;padding:8px 10px;margin:0 0 12px}
+#storage-warning{margin-top:12px}
+#confirm-delete{margin-top:12px}#confirm-delete p{font-size:14px;margin:0 0 10px}#confirm-delete button{margin-right:6px}
+.flash{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:8;background:#463d32;color:white;border-radius:20px;box-shadow:0 3px 12px #44392d20;padding:9px 16px;font-size:13px;pointer-events:none}
+@media(max-width:355px){.shell{padding-left:14px;padding-right:14px}.hero{padding-left:12px;padding-right:12px}.action{border-radius:14px}.actions{gap:6px}}
+@media(min-width:560px){.shell{padding-left:25px;padding-right:25px}.hero-art{height:144px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="mast"><div class="brand"><span class="brand-mark"><canvas data-art="brand" aria-hidden="true"></canvas></span><h1>小熊手记</h1></div><div class="privacy" id="local-status" title="数据保存在当前浏览器">本机保存</div></header>
+<div id="storage-warning" class="error" role="alert" hidden></div>
+<section class="hero" aria-labelledby="overview"><canvas class="hero-art" data-art="bear" aria-hidden="true"></canvas><div class="hero-copy"><button class="date-btn" id="pick-date" type="button" aria-label="选择查看日期"><span id="date-caption"></span><canvas data-art="down" aria-hidden="true"></canvas></button><h2 id="overview">今日概览</h2><p id="count-caption">已记录 0 条</p></div>
+<div class="metrics"><div class="metric"><strong id="milk-total">0</strong><small>mL</small><span class="metric-label">瓶喂奶量</span></div><div class="metric"><strong id="diaper-total">0</strong><small>次</small><span class="metric-label">大小便</span></div><div class="metric"><strong id="temp-latest">—</strong><small>°C</small><span class="metric-label">最近体温</span></div></div></section>
+<section class="part" aria-labelledby="quick"><div class="section-head"><h2 id="quick">快速记录</h2></div><div class="actions">
+<button class="action" data-type="milk"><canvas data-art="milk" aria-hidden="true"></canvas>喂奶</button><button class="action" data-type="pee"><canvas data-art="pee" aria-hidden="true"></canvas>小便</button><button class="action" data-type="poop"><canvas data-art="poop" aria-hidden="true"></canvas>大便</button><button class="action" data-type="temp"><canvas data-art="temp" aria-hidden="true"></canvas>体温</button>
+</div></section>
+<section class="part" aria-labelledby="history"><div class="section-head"><h2 id="history">今日记录</h2><div class="filter"><select aria-label="筛选记录类型" id="filter"><option value="all">全部</option><option value="milk">喂奶</option><option value="pee">小便</option><option value="poop">大便</option><option value="temp">体温</option></select><canvas data-art="down" aria-hidden="true"></canvas></div></div>
+<div class="log-card" id="log"></div><nav class="day-switch" aria-label="切换记录日期"><button class="arrow" id="prev" aria-label="前一天"><canvas data-art="prev" aria-hidden="true"></canvas></button><button class="center-date" id="day-label" aria-label="选择查看日期"></button><button class="arrow" id="next" aria-label="后一天"><canvas data-art="next" aria-hidden="true"></canvas></button></nav></section>
+</main>
+<dialog id="date-dialog" aria-labelledby="calendar-title"><form class="sheet" id="date-form"><div class="handle"></div><div class="dialog-head"><h2 id="calendar-title">查看日期</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div><label class="field"><span>日期</span><input type="date" id="view-date" required></label><button type="submit" class="primary">查看记录</button><button type="button" class="delete" id="back-today">回到今天</button></form></dialog>
+<dialog id="editor" aria-labelledby="editor-title"><form class="sheet" id="entry-form"><div class="handle"></div><div class="dialog-head"><h2 id="editor-title">记录喂奶</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div>
+<div class="fields"><label class="field"><span>日期</span><input id="entry-day" type="date" required></label><label class="field"><span>时间</span><input id="entry-time" type="time" required></label></div>
+<fieldset id="feeding-fields" class="field"><legend>喂养方式</legend><div class="choices"><label><input type="radio" name="feeding" value="formula" checked><span>配方奶</span></label><label><input type="radio" name="feeding" value="expressed"><span>母乳瓶喂</span></label><label><input type="radio" name="feeding" value="nursing"><span>亲喂</span></label></div></fieldset>
+<label class="field" id="amount-field"><span id="amount-label">奶量（mL）</span><input id="amount" type="number" inputmode="numeric"></label>
+<label class="field"><span>备注（选填）</span><textarea id="note" placeholder="写下想记住的细节…" maxlength="500"></textarea></label>
+<p class="error" id="form-error" role="alert" hidden></p><button type="submit" class="primary">保存记录</button><button type="button" id="delete" class="delete" hidden>删除这条记录</button><div id="confirm-delete" hidden><p>确认删除这条记录？</p><button type="button" class="danger" id="delete-yes">确认删除</button><button type="button" class="secondary" id="delete-no">保留记录</button></div></form></dialog>
+<div id="flash" class="flash" role="status" hidden></div>
+<script>
+'use strict';
+// Hand-drawn illustrations share a warm ink palette and scale with the display.
+function paint(canvas) {
+  const art = canvas.dataset.art;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const logical = art === 'bear' ? [220,150] : art === 'empty' ? [92,68] : [48,48];
+  const ratio = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(box.width * ratio);
+  canvas.height = Math.round(box.height * ratio);
+  const scale = Math.min(canvas.width / logical[0], canvas.height / logical[1]);
+  ctx.setTransform(scale,0,0,scale,(canvas.width-logical[0]*scale)/2,(canvas.height-logical[1]*scale)/2);
+  const ink = '#655044';
+  function path(d,color,stroke=ink,width=1.6) {
+    const p = new Path2D(d);
+    if(color){ctx.fillStyle=color;ctx.fill(p)}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(p)}
+    return p;
+  }
+  function oval(x,y,rx,ry,color,stroke=null,angle=0,width=1.5) {
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);
+    if(color){ctx.fillStyle=color;ctx.fill()}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
+  }
+  function star(x,y,s,color){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+    path('M 0 -5 Q 1 -1 4 0 Q 1 1 0 5 Q -1 1 -4 0 Q -1 -1 0 -5 Z',color,null);ctx.restore();
+  }
+  if(['prev','next','down','close'].includes(art)){
+    const lines={prev:'M 29 11 L 16 24 L 29 37',next:'M 18 11 L 31 24 L 18 37',down:'M 10 18 L 24 31 L 38 18',close:'M 12 12 L 36 36 M 36 12 L 12 36'};
+    path(lines[art],null,ink,4.2);return;
+  }
+  if(art==='brand'){
+    oval(12,14,6.4,6.7,'#c3946d',ink);oval(35,14,6.4,6.7,'#c3946d',ink);
+    oval(24,25,17,15,'#d9ad83',ink);oval(24,30,8,5.5,'#f4dfc5');
+    oval(17.8,24,1.35,1.75,ink);oval(30.2,24,1.35,1.75,ink);
+    path('M 21 28 Q 24 26 27 28 Q 25 32 23.5 31 Q 22 30 21 28 Z',ink,null);
+    return;
+  }
+  if(art==='bear'){
+    oval(120,126,74,6,'#b49e7e36');
+    star(32,72,.75,'#c09a5c');star(66,32,.9,'#cf9d60');star(191,79,.65,'#ba945c');
+    oval(51,52,1.5,1.5,'#c19e67');oval(174,38,1.4,1.4,'#bfa272');
+    // Soft pillow tucked underneath the bear.
+    path('M 113 87 Q 127 75 158 73 Q 175 67 182 69 Q 188 70 185 77 Q 188 87 192 99 Q 197 106 192 110 Q 168 122 131 120 Q 119 112 113 87 Z','#ebbb97','#916e59',1.5);
+    path('M 124 89 Q 151 77 177 75 M 184 99 Q 173 107 149 111',null,'#f6d6bb',2.4);
+    path('M 45 113 Q 73 99 99 103 Q 132 104 155 108 Q 169 109 178 117 Q 181 124 167 127 Q 113 135 56 126 Q 44 124 41 120 Q 40 116 45 113 Z','#f7eacb','#937c60',1.6);
+    path('M 47 120 Q 90 131 148 125 M 155 124 L 165 122',null,'#cfb697',1.1);
+    // Head, ears, muzzle and stitched sleeping face.
+    ctx.save();ctx.translate(137,71);ctx.rotate(.17);
+    oval(-22,-24,10.5,11.2,'#c9986d',ink,-.1,1.8);
+    oval(-22,-24,5.7,6.2,'#a97a5b');
+    oval(22,-25,11,10.8,'#c9986d',ink,.13,1.8);
+    oval(23,-25,5.8,6,'#ab7e60');
+    path('M -31 -8 C -28 -24 -12 -29 1 -29 C 15 -30 28 -22 32 -9 C 39 8 32 22 19 27 C 7 33 -12 31 -23 25 C -34 19 -38 5 -31 -8 Z','#d6a97b',ink,1.9);
+    path('M -21 -17 L -18 -20 M -17 -17 L -14 -19 M 22 12 L 24 10',null,'#b38662',1.1);
+    oval(-20,9,5,3,'#d79275');oval(21,8,5,3,'#d79275');
+    oval(1,13,12,8.7,'#efcfaa');
+    path('M -20 0 Q -16 6 -11 1 M 11 1 Q 16 6 20 0',null,'#614a3c',2.1);
+    path('M -4 8 Q 0 6 5 8 Q 4 12 1 12 Q -2 12 -4 8 Z','#644a39',null);
+    path('M 1 12 L 1 15 Q -2 18 -4 15 M 1 15 Q 4 18 6 15',null,'#715541',1.15);ctx.restore();
+    const quilt='M 47 115 Q 48 106 59 100 Q 65 80 84 76 Q 100 71 114 79 Q 124 86 135 92 Q 141 95 145 101 Q 136 115 119 124 Q 84 128 48 122 Q 43 120 47 115 Z';
+    const quiltShape=path(quilt,'#aeba91',null);
+    ctx.save();ctx.clip(quiltShape);
+    for(let i=-40;i<170;i+=18){
+      path('M '+i+' 66 Q '+(i+6)+' 98 '+(i+20)+' 137',null,'#d9ddbb',5.1);
+      path('M '+(i+4)+' 65 Q '+(i+10)+' 98 '+(i+24)+' 137',null,'#889c78',.85);
+    }
+    for(let i=74;i<160;i+=15){
+      path('M 32 '+i+' Q 85 '+(i+7)+' 155 '+(i-9),null,'#dbe0bd',4.7);
+      path('M 32 '+(i+4)+' Q 85 '+(i+11)+' 155 '+(i-5),null,'#839571',.9);
+    }
+    ctx.restore();path(quilt,null,'#687455',1.7);
+    path('M 59 103 Q 61 98 65 96 M 123 115 Q 129 109 130 106',null,'#6d805f',1.25);
+    path('M 109 80 Q 122 81 137 91 Q 144 96 146 101 L 140 106 Q 126 93 106 86 Z','#e1ddba','#73805e',1.25);
+    oval(131,89,10.4,7.3,'#d9af84',ink,-.35,1.5);
+    path('M 123 91 L 125 92 M 125 88 L 127 90',null,'#ab805f',1.0);
+    path('M 161 33 L 167 32 L 164 39 L 170 38 M 171 23 L 179 22 L 175 30 L 183 29',null,'#9e876a',1.7);
+    // Small dry-brush marks soften the flat color without image downloads.
+    let seed=731;
+    function random(){seed=(seed*16807)%2147483647;return seed/2147483647}
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    for(let i=0;i<850;i++){
+      const x=46+random()*143,y=39+random()*88;
+      const px=Math.floor(x*scale+(canvas.width-220*scale)/2), py=Math.floor(y*scale+(canvas.height-150*scale)/2);
+      if(pixels[(py*canvas.width+px)*4+3]>200){
+        oval(x,y,.3+random()*.4,.23,random()>.45?'#fff5dd45':'#8d755526');
+      }
+    }
+    return;
+  }
+  if(art==='milk'){
+    ctx.translate(24,24);ctx.rotate(.32);ctx.translate(-24,-24);
+    path('M 18 16 Q 18 12 21 10 Q 21 4 24 4 Q 27 4 27 10 Q 31 12 30 16 Z','#e9b38d');
+    path('M 15 20 Q 15 18 17 18 L 31 18 Q 33 19 33 22 L 33 36 Q 33 41 28 42 L 19 42 Q 15 42 15 37 Z','#fff8e9');
+    path('M 17 27 Q 22 24 26 27 Q 29 28 31 26 L 31 36 Q 31 40 27 40 L 20 40 Q 17 40 17 37 Z','#f0cea1',null);
+    path('M 15 15 Q 23 14 32 15 L 33 20 Q 25 22 15 20 Z','#d79579');
+    path('M 27 25 L 31 25 M 28 30 L 31 30 M 27 35 L 31 35',null,ink,1.15);
+    return;
+  }
+  if(art==='pee'){
+    path('M 24 5 C 22 12 10 24 11 31 C 12 39 18 43 25 42 C 35 42 40 34 37 27 C 35 21 28 13 24 5 Z','#e8bc67');
+    path('M 15 29 Q 16 24 19 21',null,'#f9e4a9',2.6);
+    oval(20,31,1,1.4,ink);oval(29,31,1,1.4,ink);
+    path('M 22 34 Q 25 37 27 34',null,ink,1.3);star(37,11,.6,'#bd995b');return;
+  }
+  if(art==='poop'){
+    path('M 6 17 Q 23 13 42 17 Q 42 29 37 33 Q 30 40 24 40 Q 16 39 10 32 Q 7 26 6 17 Z','#f4f1dc');
+    path('M 7 17 Q 22 19 41 17 L 40 22 Q 24 25 8 22 Z','#a4b593');
+    path('M 10 29 Q 15 28 18 33 Q 21 37 21 39 M 38 28 Q 33 27 30 33 Q 27 37 27 39',null,ink,1.3);
+    path('M 7 20 L 13 20 M 35 21 L 40 20',null,'#617757',1.3);
+    path('M 23 29 Q 20 25 18 29 Q 18 31 23 34 Q 29 31 28 28 Q 26 25 23 29 Z','#cbab83',null);return;
+  }
+  if(art==='temp'){
+    ctx.translate(24,24);ctx.rotate(.55);ctx.translate(-24,-24);
+    path('M 19 29 L 19 9 Q 19 4 24 4 Q 29 4 29 9 L 29 29 Q 34 33 32 38 Q 30 44 24 44 Q 17 44 15 38 Q 14 33 19 29 Z','#f5edf1');
+    path('M 23 20 L 25 20 L 25 33 Q 30 35 28 38 Q 27 41 24 41 Q 19 41 19 37 Q 19 34 23 33 Z','#bf7d8b',null);
+    path('M 25 10 L 28 10 M 25 15 L 28 15',null,ink,1.15);return;
+  }
+  if(art==='empty'){
+    oval(46,60,31,2.7,'#e8dfcf');ctx.translate(46,34);ctx.rotate(-.09);ctx.translate(-46,-34);
+    path('M 22 15 Q 33 10 45 15 L 47 58 Q 36 53 23 55 Z','#f1dfba','#89745f');
+    path('M 45 15 Q 58 10 70 15 L 70 55 Q 57 53 47 58 Z','#f7e9cb','#89745f');
+    path('M 25 12 Q 35 9 45 14 L 47 54 Q 35 49 26 51 Z','#fff8e8','#9c896d',1.25);
+    path('M 45 14 Q 56 9 67 12 L 67 51 Q 56 49 47 54 Z','#fff8e8','#9c896d',1.25);
+    path('M 30 22 Q 35 21 40 23 M 30 28 Q 36 27 41 29 M 31 34 L 38 34 M 52 35 Q 58 33 63 34 M 53 40 L 62 39',null,'#c9b99a',1.3);
+    path('M 58 21 C 54 16 49 23 58 28 C 66 22 62 17 58 21 Z','#cd957a',null);
+    star(12,21,.75,'#bea171');star(77,39,.6,'#c8a16a');return;
+  }
+}
+function paintAll(root=document){root.querySelectorAll('canvas[data-art]').forEach(paint)}
+const $=id=>document.getElementById(id);
+const names={milk:'喂奶',pee:'小便',poop:'大便',temp:'体温'};
+const feedingNames={formula:'配方奶',expressed:'母乳瓶喂',nursing:'亲喂'};
+const weekdays=['日','一','二','三','四','五','六'];
+const pad=n=>String(n).padStart(2,'0');
+function localDay(date=new Date()){
+  return [date.getFullYear(),pad(date.getMonth()+1),pad(date.getDate())].join('-');
+}
+function stepDay(day,steps){
+  const [y,m,d]=day.split('-').map(Number);
+  return localDay(new Date(y,m-1,d+steps,12));
+}
+function clockTime(date=new Date()){return pad(date.getHours())+':'+pad(date.getMinutes())}
+// Per-entry keys let independent tabs add records without replacing the day's list.
+const prefix='little-bear-journal:v1:';
+let today=localDay(), selectedDay=today, records=[], activeType='milk', editing=null, original=null, flashTimer;
+let storageBroken=false;
+function loadEntries(){
+  const list=[];
+  let damaged=0;
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(!key?.startsWith(prefix)) continue;
+      try{
+        const entry=JSON.parse(localStorage.getItem(key));
+        if(!entry || !(entry.type in names) || typeof entry.day!=='string' || typeof entry.time!=='string' || typeof entry.note!=='string' || key!==prefix+entry.id) throw Error();
+        list.push(entry);
+      }catch{damaged++}
+    }
+    records=list;
+    storageBroken=false;
+    $('storage-warning').hidden=damaged===0;
+    if(damaged) $('storage-warning').textContent='有 '+damaged+' 条本地记录无法读取。';
+  }catch{
+    storageBroken=true;
+    $('storage-warning').textContent='浏览器无法读取本机存储。请允许此网站存储数据后重试。';
+    $('storage-warning').hidden=false;
+  }
+  $('local-status').textContent=storageBroken?'存储不可用':'本机保存';
+}
+function element(tag,className,content){
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  if(content!==undefined)node.textContent=content;
+  return node;
+}
+function artwork(art,className){
+  const node=element('canvas',className);node.dataset.art=art;node.setAttribute('aria-hidden','true');return node;
+}
+function description(entry){
+  if(entry.type==='temp')return entry.value.toFixed(1)+' °C';
+  if(entry.type==='milk')return feedingNames[entry.feeding]+' · '+entry.value+(entry.feeding==='nursing'?' 分钟':' mL');
+  return names[entry.type]+' · 1 次';
+}
+function row(entry){
+  const btn=element('button','row-button');btn.type='button';btn.dataset.id=entry.id;
+  const icon=element('span','row-icon');icon.dataset.type=entry.type;icon.append(artwork(entry.type));
+  const content=element('span','row-text');content.append(element('b','',description(entry)));
+  if(entry.note)content.append(element('small','',entry.note));
+  btn.append(element('time','row-time',entry.time),icon,content,artwork('next','row-next'));
+  btn.setAttribute('aria-label','编辑 '+entry.time+' '+description(entry));
+  return btn;
+}
+function render(){
+  const dayEntries=records.filter(e=>e.day===selectedDay).sort((a,b)=>b.time.localeCompare(a.time)||b.created-a.created||b.id.localeCompare(a.id));
+  const [year,month,day]=selectedDay.split('-').map(Number);
+  const weekday=weekdays[new Date(year,month-1,day,12).getDay()];
+  const isToday=selectedDay===today;
+  $('date-caption').textContent=month+'月'+day+'日 · 星期'+weekday;
+  $('overview').textContent=isToday?'今日概览':'当日概览';
+  $('history').textContent=isToday?'今日记录':'当日记录';
+  const nursing=dayEntries.reduce((n,e)=>n+(e.type==='milk'&&e.feeding==='nursing'?e.value:0),0);
+  $('count-caption').textContent='已记录 '+dayEntries.length+' 条'+(nursing?' · 亲喂 '+nursing+' 分钟':'');
+  $('milk-total').textContent=dayEntries.reduce((n,e)=>n+(e.type==='milk'&&e.feeding!=='nursing'?e.value:0),0);
+  $('diaper-total').textContent=dayEntries.filter(e=>e.type==='pee'||e.type==='poop').length;
+  const temp=dayEntries.find(e=>e.type==='temp');
+  $('temp-latest').textContent=temp?temp.value.toFixed(1):'—';
+  $('day-label').textContent=isToday?'今天 · '+month+'/'+day:selectedDay;
+  $('next').disabled=selectedDay>=today;
+  const filter=$('filter').value;
+  const visible=dayEntries.filter(e=>filter==='all'||filter===e.type);
+  const log=$('log');log.replaceChildren();
+  if(visible.length){log.append(...visible.map(row))}
+  else{
+    const empty=element('div','empty');
+    const title=filter==='all'?'还没有记录':'还没有'+names[filter]+'记录';
+    empty.append(artwork('empty'),element('h3','',title),element('p','','轻点上方图标，记下一次照护。'));log.append(empty);
+  }
+  paintAll(log);
+}
+function setDay(day){
+  selectedDay=day;$('filter').value='all';render();
+}
+function openDialog(dialog){
+  dialog.showModal();dialog.scrollTop=0;paintAll(dialog);
+}
+function showDates(){
+  $('view-date').max=today;$('view-date').value=selectedDay;openDialog($('date-dialog'));
+}
+$('pick-date').onclick=$('day-label').onclick=showDates;
+$('prev').onclick=()=>setDay(stepDay(selectedDay,-1));
+$('next').onclick=()=>{if(selectedDay<today)setDay(stepDay(selectedDay,1))};
+$('back-today').onclick=()=>{setDay(today);$('date-dialog').close()};
+$('date-form').onsubmit=event=>{event.preventDefault();setDay($('view-date').value);$('date-dialog').close()};
+$('filter').onchange=render;
+for(const dialog of document.querySelectorAll('dialog')){
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('click',event=>{
+    if(event.target!==dialog)return;
+    const rect=dialog.getBoundingClientRect();
+    if(event.clientY<rect.top||event.clientX<rect.left||event.clientX>rect.right)dialog.close();
+  });
+}
+function feedMode(){return $('entry-form').elements.feeding.value}
+function configureAmount(){
+  const milk=activeType==='milk',temp=activeType==='temp';
+  const nursing=milk&&feedMode()==='nursing',input=$('amount');
+  $('feeding-fields').hidden=!milk;
+  $('amount-field').hidden=!(milk||temp);
+  input.disabled=!(milk||temp);input.required=milk||temp;
+  input.inputMode=temp?'decimal':'numeric';
+  input.min=temp?'0.1':'1';input.step=temp?'0.1':'1';
+  $('amount-label').textContent=temp?'体温（°C）':nursing?'亲喂时长（分钟）':'奶量（mL）';
+  input.placeholder=temp?'例如 36.8':nursing?'例如 15':'例如 90';
+}
+function formError(text){
+  $('form-error').textContent=text;$('form-error').hidden=!text;
+}
+function openEditor(type,entry=null){
+  activeType=type;editing=entry?.id??null;original=entry?JSON.stringify(entry):null;
+  $('entry-form').reset();formError('');
+  $('editor-title').textContent=(entry?'编辑':'记录')+names[type];
+  $('entry-day').max=localDay();$('entry-day').value=entry?.day??selectedDay;
+  $('entry-time').value=entry?.time??clockTime();
+  $('entry-form').elements.feeding.value=entry?.feeding??'formula';lastMode=feedMode();configureAmount();
+  $('amount').value=entry?.value??'';$('note').value=entry?.note??'';
+  $('delete').hidden=!entry;$('confirm-delete').hidden=true;
+  openDialog($('editor'));
+}
+document.querySelectorAll('.action').forEach(btn=>{btn.onclick=()=>openEditor(btn.dataset.type)});
+$('log').onclick=event=>{
+  const id=event.target.closest('[data-id]')?.dataset.id;
+  const entry=records.find(e=>e.id===id);if(entry)openEditor(entry.type,entry);
+};
+let lastMode='formula';
+$('feeding-fields').onchange=()=>{
+  const newMode=feedMode();
+  if((lastMode==='nursing')!==(newMode==='nursing'))$('amount').value='';
+  lastMode=newMode;configureAmount();
+};
+$('editor').addEventListener('close',()=>{lastMode='formula'});
+function toast(message){
+  clearTimeout(flashTimer);$('flash').textContent=message;$('flash').hidden=false;
+  flashTimer=setTimeout(()=>{$('flash').hidden=true},1900);
+}
+function commit(entry){
+  try{
+    if(storageBroken){loadEntries();if(storageBroken)throw Error()}
+    if(editing&&localStorage.getItem(prefix+editing)!==original){
+      formError('这条记录已在其他页面更改。请关闭后重新打开。');return;
+    }
+    if(entry)localStorage.setItem(prefix+entry.id,JSON.stringify(entry));
+    else localStorage.removeItem(prefix+editing);
+  }catch{formError('未能保存更改。请检查浏览器的存储权限和剩余空间后重试。');return}
+  $('editor').close();loadEntries();
+  if(entry){selectedDay=entry.day;if($('filter').value!==entry.type)$('filter').value='all'}
+  render();toast(entry?'记录已保存':'记录已删除');
+}
+$('entry-form').onsubmit=event=>{
+  event.preventDefault();
+  const now=new Date(),day=$('entry-day').value,time=$('entry-time').value;
+  if(day+'T'+time>localDay(now)+'T'+clockTime(now)){formError('请选择已经发生的日期和时间。');return}
+  const entry={id:editing??crypto.randomUUID(),type:activeType,day,time,note:$('note').value.trim(),created:editing?JSON.parse(original).created:now.getTime()};
+  if(activeType==='milk')entry.feeding=feedMode();
+  if(activeType==='milk'||activeType==='temp'){
+    entry.value=$('amount').valueAsNumber;
+    if(!Number.isFinite(entry.value)){formError('请填写有效数值。');return}
+  }
+  commit(entry);
+};
+$('delete').onclick=()=>{$('delete').hidden=true;$('confirm-delete').hidden=false;$('delete-no').focus()};
+$('delete-no').onclick=()=>{$('confirm-delete').hidden=true;$('delete').hidden=false;$('delete').focus()};
+$('delete-yes').onclick=()=>commit(null);
+function refresh(){
+  const newToday=localDay();
+  if(today!==newToday&&selectedDay===today)selectedDay=newToday;
+  today=newToday;loadEntries();render();
+}
+window.addEventListener('storage',event=>{if(!event.key||event.key.startsWith(prefix))refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+const resize=new ResizeObserver(()=>paintAll());
+resize.observe(document.querySelector('.shell'));
+refresh();paintAll();
+</script>
+</body>
+</html>
