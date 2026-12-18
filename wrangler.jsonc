@@ -3,8 +3,10 @@
   "main": "worker.mjs",
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
-  "durable_objects": {
-    "bindings": [{ "name": "FAMILIES", "class_name": "FamilyJournal" }]
-  },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FamilyJournal"] }]
+  "observability": { "enabled": false },
+  "d1_databases": [{
+    "binding": "JOURNAL",
+    "database_name": "little-bear-family",
+    "database_id": "712a246a-70fd-434c-ae91-922ba47c669b"
+  }]
 }

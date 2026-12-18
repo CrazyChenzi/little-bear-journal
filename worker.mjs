@@ -1,77 +1,87 @@
-// The public frontend sends a derived room credential and encrypted entries.
-// Only an invitation contains the separate key needed to decrypt those entries.
-const allowedOrigin = 'https://crazychenzi.github.io';
+// Cloudflare module Worker. For Pages direct uploads, name this file _worker.js.
+const webOrigin = 'https://crazychenzi.github.io';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const envelope = /^[A-Za-z0-9_-]{38,12000}$/;
-
-function json(data, status = 200) {
-  return Response.json(data, {status});
+const header = {
+  'Access-Control-Allow-Origin': webOrigin,
+  'Access-Control-Allow-Headers':'Authorization, Content-Type',
+  'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
+  'Access-Control-Max-Age':'3600',
+  'Cache-Control':'private, no-store',
+  'X-Content-Type-Options':'nosniff',
+  'Referrer-Policy':'no-referrer',
+  'Vary':'Origin'
+};
+function reply(data,status=200){return Response.json(data,{status,headers:header})}
+async function digest(text){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
-
+let initialized;
+function setup(db){
+  if(!initialized)initialized=db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS events (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, id TEXT NOT NULL,
+      version INTEGER NOT NULL, operation TEXT NOT NULL, fingerprint TEXT NOT NULL, box TEXT,
+      UNIQUE(room,id,version), UNIQUE(room,operation))`),
+    db.prepare('CREATE INDEX IF NOT EXISTS events_visible ON events(room,seq) WHERE box IS NOT NULL')
+  ]).catch(error=>{initialized=null;throw error});
+  return initialized;
+}
+async function readChange(request){
+  const reader=request.body?.getReader();
+  if(!reader)return null;
+  let size=0,text='';
+  const decoder=new TextDecoder();
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    size+=value.byteLength;
+    if(size>14000){await reader.cancel();return null}
+    text+=decoder.decode(value,{stream:true});
+  }
+  try{return JSON.parse(text+decoder.decode())}catch{return null}
+}
+async function handle(request,db){
+  const url=new URL(request.url),origin=request.headers.get('Origin');
+  if(url.pathname!=='/journal')return reply({error:'route'},404);
+  if(origin && origin!==webOrigin)return reply({error:'origin'},403);
+  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:header});
+  if(!['GET','POST'].includes(request.method))return reply({error:'method'},405);
+  const auth=/^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization')||'');
+  if(!auth)return reply({error:'authorization'},401);
+  if(!db)return reply({error:'storage unavailable'},503);
+  const room=await digest(auth[1]);
+  await setup(db);
+  if(request.method==='GET'){
+    const cursor=Number(url.searchParams.get('after')||0);
+    if(!Number.isSafeInteger(cursor)||cursor<0)return reply({error:'cursor'},400);
+    const {results}=await db.prepare(
+      'SELECT seq,id,version,box FROM events WHERE room=? AND seq>? AND box IS NOT NULL ORDER BY seq LIMIT 100'
+    ).bind(room,cursor).all();
+    return reply({rows:results});
+  }
+  const change=await readChange(request);
+  if(!change||!uuid.test(change.id)||!uuid.test(change.operation)||!Number.isSafeInteger(change.base)||change.base<0||
+    typeof change.box!=='string'||!/^[A-Za-z0-9_-]{38,12000}$/.test(change.box))return reply({error:'fields'},400);
+  const {id,operation,base,box}=change;
+  const fingerprint=await digest(box);
+  // The version check, update, removal of superseded ciphertext and retry receipt are atomic.
+  const [, , receipt]=await db.batch([
+    db.prepare(`INSERT OR IGNORE INTO events(room,id,version,operation,fingerprint,box)
+      SELECT ?,?,?,?,?,? WHERE COALESCE((SELECT MAX(version) FROM events WHERE room=? AND id=?),0)=?`)
+      .bind(room,id,base+1,operation,fingerprint,box,room,id,base),
+    db.prepare(`UPDATE events SET box=NULL WHERE room=? AND id=? AND version=? AND box IS NOT NULL
+      AND EXISTS(SELECT 1 FROM events WHERE room=? AND id=? AND version=? AND operation=? AND fingerprint=?)`)
+      .bind(room,id,base,room,id,base+1,operation,fingerprint),
+    db.prepare('SELECT seq,id,version,fingerprint FROM events WHERE room=? AND operation=?').bind(room,operation)
+  ]);
+  const row=receipt.results[0];
+  if(!row||row.id!==id||row.version!==base+1||row.fingerprint!==fingerprint)return reply({error:'conflict'},409);
+  return reply({seq:row.seq});
+}
 export default {
-  async fetch(request, env) {
-    const origin = request.headers.get('Origin');
-    const headers = {
-      'Access-Control-Allow-Origin': allowedOrigin,
-      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Max-Age': '3600',
-      'Cache-Control': 'no-store', 'Vary': 'Origin'
-    };
-    const url = new URL(request.url);
-    if (origin && origin !== allowedOrigin) return json({error:'origin'}, 403);
-    if (url.pathname !== '/journal') return json({error:'route'}, 404);
-    if (request.method === 'OPTIONS') return new Response(null, {status:204, headers});
-    if (!['GET','POST'].includes(request.method)) return new Response(null,{status:405,headers});
-    const auth = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization') || '');
-    if (!auth) return new Response(null, {status:401, headers});
-    const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(auth[1]));
-    const room = Array.from(new Uint8Array(digest), x=>x.toString(16).padStart(2,'0')).join('');
-    const stub = env.FAMILIES.get(env.FAMILIES.idFromName(room));
-    const result = await stub.fetch(request);
-    return new Response(result.body,{status:result.status,headers:{...headers,'Content-Type':'application/json'}});
+  async fetch(request,env){
+    try{return await handle(request,env.JOURNAL)}
+    catch{return reply({error:'storage unavailable'},503)}
   }
 };
-
-export class FamilyJournal {
-  constructor(ctx) {
-    this.sql=ctx.storage.sql;
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS events (
-      seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, version INTEGER NOT NULL,
-      operation TEXT NOT NULL UNIQUE, box TEXT NOT NULL, UNIQUE (id,version))`);
-  }
-  async fetch(request) {
-    if (request.method==='GET') {
-      const cursor=Number(new URL(request.url).searchParams.get('after')||0);
-      if(!Number.isSafeInteger(cursor)||cursor<0) return json({error:'cursor'},400);
-      const rows=this.sql.exec('SELECT seq,id,version,box FROM events WHERE seq>? ORDER BY seq LIMIT 100',cursor).toArray();
-      return json({rows});
-    }
-    const reader=request.body?.getReader();
-    if(!reader)return json({error:'body'},400);
-    const decoder=new TextDecoder();
-    let size=0,body='';
-    for(;;){
-      const part=await reader.read();
-      if(part.done)break;
-      size+=part.value.byteLength;
-      if(size>14000){await reader.cancel();return json({error:'size'},413)}
-      body+=decoder.decode(part.value,{stream:true});
-    }
-    let data;
-    try{data=JSON.parse(body+decoder.decode())}catch{return json({error:'json'},400)}
-    if(!data || !uuid.test(data.id)||!uuid.test(data.operation)||!Number.isSafeInteger(data.base)||data.base<0||
-       typeof data.box!=='string'||!envelope.test(data.box))return json({error:'fields'},400);
-    // No await between the lookup and insert: all writers for the family use this object.
-    const previous=this.sql.exec('SELECT seq,id,version,box FROM events WHERE operation=?',data.operation).toArray()[0];
-    if(previous){
-      if(previous.id===data.id&&previous.version===data.base+1&&previous.box===data.box)return json({seq:previous.seq});
-      return json({error:'conflict'},409);
-    }
-    const latest=this.sql.exec('SELECT version FROM events WHERE id=? ORDER BY version DESC LIMIT 1',data.id).toArray()[0];
-    if((latest?.version??0)!==data.base)return json({error:'conflict'},409);
-    const saved=this.sql.exec('INSERT INTO events(id,version,operation,box) VALUES(?,?,?,?) RETURNING seq',
-      data.id,data.base+1,data.operation,data.box).toArray()[0];
-    return json(saved);
-  }
-}

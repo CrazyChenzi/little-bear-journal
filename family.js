@@ -44,7 +44,8 @@ function updateFamilyControls(){
   $('create-family').hidden=active||!api;
   $('invite-family').hidden=!active;$('local-mode').hidden=!active;
   $('resume-family').hidden=active||!known||!api;
-  $('family-copy').textContent=active?'家人打开邀请链接后，可以共同查看、添加和修改这本手记。请只把链接发给参与照护的人。':
+  $('forget-family').hidden=!(active||known);
+  $('family-copy').textContent=active?'邀请链接含有家庭密钥。持有链接的人都能查看和修改记录。请私下发给家人，并在共享设备上使用后移除本机邀请。':
     api?'家庭手记会加密保存到云端。新建后，把邀请链接发给家人即可共同记录。已有的本机记录仍保存在此设备。':
     '本机记录保存在当前浏览器。家庭云存储正在等待部署。';
 }
@@ -114,6 +115,14 @@ $('resume-family').onclick=()=>enterFamily(recall(savedFamilyKey));
 $('local-mode').onclick=()=>{
   if(family)clearTimeout(family.timer);
   family=null;remember(familyModeKey,null);$('family-dialog').close();refresh();updateFamilyControls();
+};
+$('forget-family').onclick=()=>{
+  if(family)clearTimeout(family.timer);
+  family=null;lastSubmission=null;
+  $('invite-value').value='';$('manual-invite').hidden=true;
+  remember(savedFamilyKey,null);remember(familyModeKey,null);
+  if(location.hash.startsWith('#family='))history.replaceState(null,'',location.pathname+location.search);
+  $('family-dialog').close();refresh();updateFamilyControls();toast('已从此设备退出家庭手记');
 };
 $('invite-family').onclick=async()=>{
   if(!family)return;

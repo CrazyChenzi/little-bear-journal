@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf8f2">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-C2kWeyu8k3pLwM+10nCeDjTHgSv73ihLgYzM5dbLKjU='; style-src 'self' 'unsafe-inline'; connect-src https://little-bear-family.pages.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light">
 <title>小熊手记 · 宝宝照护日记</title>
@@ -113,7 +114,7 @@ fieldset{border:0;padding:0;margin:0}
 <dialog id="family-dialog" aria-labelledby="family-title"><div class="sheet"><div class="handle"></div><div class="dialog-head"><h2 id="family-title">家庭手记</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div>
 <p id="family-copy" style="font-size:14px;line-height:1.7;margin-bottom:16px"></p><p class="error" id="family-error" role="alert" hidden></p>
 <button id="create-family" class="primary">新建家庭手记</button><button id="invite-family" class="primary" hidden>复制家庭邀请链接</button><label id="manual-invite" class="field" hidden><span>长按复制邀请链接</span><input readonly id="invite-value"></label>
-<button id="local-mode" class="delete" hidden>返回本机手记</button><button id="resume-family" class="delete" hidden>回到上次的家庭手记</button></div></dialog>
+<button id="local-mode" class="delete" hidden>返回本机手记</button><button id="forget-family" class="delete" hidden>退出并移除本机邀请</button><button id="resume-family" class="delete" hidden>回到上次的家庭手记</button></div></dialog>
 <dialog id="date-dialog" aria-labelledby="calendar-title"><form class="sheet" id="date-form"><div class="handle"></div><div class="dialog-head"><h2 id="calendar-title">查看日期</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div><label class="field"><span>日期</span><input type="date" id="view-date" required></label><button type="submit" class="primary">查看记录</button><button type="button" class="delete" id="back-today">回到今天</button></form></dialog>
 <dialog id="editor" aria-labelledby="editor-title"><form class="sheet" id="entry-form"><div class="handle"></div><div class="dialog-head"><h2 id="editor-title">记录喂奶</h2><button class="circle" type="button" data-close aria-label="关闭"><canvas data-art="close" aria-hidden="true"></canvas></button></div>
 <div class="fields"><label class="field"><span>日期</span><input id="entry-day" type="date" required></label><label class="field"><span>时间</span><input id="entry-time" type="time" required></label></div>

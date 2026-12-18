@@ -1,2 +1,1 @@
-// Set this to the deployed family Worker's HTTPS origin.
-window.familyCloudOrigin = '';
+window.familyCloudOrigin = 'https://little-bear-family.pages.dev';
